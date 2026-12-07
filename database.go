@@ -183,46 +183,23 @@ func generateAvailableSlots() []AvailableSlot {
 	// Calculate tomorrow's date at midnight (slots are only available starting tomorrow)
 	tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, location)
 
-	// Generate slots for January through November
-	// Find the appropriate year based on current month
-	currentYear := now.Year()
-	currentMonth := now.Month()
-
-	var targetYear int
-	if currentMonth <= time.November {
-		// We're in January-November, use current year
-		targetYear = currentYear
-	} else {
-		// We're past November, use next year
-		targetYear = currentYear + 1
-	}
-
-	// Define months to generate slots for
+	// Months open for booking (explicit year + month).
+	// Add entries here to open more months.
 	months := []struct {
+		year  int
 		month time.Month
-		days  int
 	}{
-		{time.January, 31},
-		{time.February, 28}, // Will be adjusted for leap year
-		{time.March, 31},
-		{time.April, 30},
-		{time.May, 31},
-		{time.June, 30},
-		{time.July, 31},
-		{time.August, 31},
-		{time.September, 30},
-		{time.October, 31},
-		{time.November, 30},
-	}
-
-	// Adjust February days for leap year
-	if targetYear%4 == 0 && (targetYear%100 != 0 || targetYear%400 == 0) {
-		months[1].days = 29
+		{2026, time.December},
+		{2027, time.January},
+		{2027, time.February},
+		{2027, time.March},
 	}
 
 	// Generate slots for each month
 	for _, m := range months {
-		for day := 1; day <= m.days; day++ {
+		// Day 0 of the next month is the last day of this month (handles leap years)
+		daysInMonth := time.Date(m.year, m.month+1, 0, 0, 0, 0, 0, location).Day()
+		for day := 1; day <= daysInMonth; day++ {
 			// Generate 30-minute slots from 10 AM to 8 PM (Amsterdam time)
 			for hour := 10; hour <= 20; hour++ {
 				for minute := 0; minute < 60; minute += 30 {
@@ -231,7 +208,7 @@ func generateAvailableSlots() []AvailableSlot {
 						continue
 					}
 
-					slotTime := time.Date(targetYear, m.month, day, hour, minute, 0, 0, location)
+					slotTime := time.Date(m.year, m.month, day, hour, minute, 0, 0, location)
 
 					// Only include slots starting from tomorrow (no same-day bookings)
 					if slotTime.After(tomorrow) || slotTime.Equal(tomorrow) {
